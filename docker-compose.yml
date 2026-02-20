@@ -15,7 +15,7 @@ services:
       - MCP_PORT=3000
       - ADMIN_TOKEN=${ADMIN_TOKEN:-changeme}
       - SSH_USER=${SSH_USER:-root}
-      - SSH_PRIVATE_KEY=${SSH_PRIVATE_KEY}
+      - SSH_PASSWORD=${SSH_PASSWORD}
     volumes:
       - mcp-data:/root/.mcp-devops
 

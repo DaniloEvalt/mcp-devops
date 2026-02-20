@@ -16,10 +16,8 @@ function getGlobalSshUser(): string {
   return process.env.SSH_USER || 'root';
 }
 
-function getGlobalSshKey(): string | undefined {
-  const raw = process.env.SSH_PRIVATE_KEY;
-  if (!raw) return undefined;
-  return raw.replace(/\\n/g, '\n').trim();
+function getGlobalSshPassword(): string | undefined {
+  return process.env.SSH_PASSWORD;
 }
 
 function resetIdleTimer(hostId: string, entry: PoolEntry): void {
@@ -43,10 +41,10 @@ export async function getConnection(host: HostConfig): Promise<Client> {
 
   const client = new Client();
 
-  const privateKey = getGlobalSshKey();
-  if (!privateKey) {
+  const password = getGlobalSshPassword();
+  if (!password) {
     throw new Error(
-      'SSH_PRIVATE_KEY environment variable is not set. Cannot connect to remote hosts.'
+      'SSH_PASSWORD environment variable is not set. Cannot connect to remote hosts.'
     );
   }
 
@@ -54,7 +52,7 @@ export async function getConnection(host: HostConfig): Promise<Client> {
     host: host.host,
     port: host.port || 22,
     username: getGlobalSshUser(),
-    privateKey,
+    password,
     readyTimeout: CONNECTION_TIMEOUT,
   };
 
