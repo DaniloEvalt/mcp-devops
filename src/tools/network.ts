@@ -17,7 +17,7 @@ export function registerNetworkTool(server: McpServer): void {
         `ss -tlnp | grep ':${port} ' || echo "Port ${port} is NOT listening"`,
       ].join(' && ');
 
-      const result = await execOnHost(host_id, cmd);
+      const result = await execOnHost(host_id, cmd, undefined, 'check_port');
 
       let output = `=== Port ${port} on '${host_id}' ===\n`;
       output += result.stdout;

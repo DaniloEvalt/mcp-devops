@@ -1,13 +1,17 @@
 {
   "name": "mcp-devops",
-  "version": "1.0.0",
-  "description": "MCP Server for DevOps validations on remote Linux servers via SSH",
+  "version": "2.0.0",
+  "description": "MCP Server for DevOps validations on remote Linux servers via SSH with admin panel",
+  "type": "module",
   "main": "build/index.js",
   "scripts": {
     "build": "tsc",
+    "build:web": "cd web && npm run build",
+    "build:all": "npm run build && npm run build:web",
     "start": "node build/index.js",
     "start:http": "node build/index.js --http",
-    "dev": "tsc --watch"
+    "dev": "tsc --watch",
+    "dev:web": "cd web && npm run dev"
   },
   "keywords": [
     "mcp",
@@ -18,11 +22,15 @@
   "license": "MIT",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.1",
+    "better-sqlite3": "^11.9.1",
+    "cors": "^2.8.5",
     "express": "^5.2.1",
     "ssh2": "^1.16.0",
     "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/cors": "^2.8.17",
     "@types/express": "^5.0.6",
     "@types/node": "^22.13.4",
     "@types/ssh2": "^1.15.4",

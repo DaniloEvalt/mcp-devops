@@ -11,7 +11,7 @@ export function registerExecTool(server: McpServer): void {
       command: z.string().describe('Shell command to execute'),
     },
     async ({ host_id, command }) => {
-      const result = await execOnHost(host_id, command);
+      const result = await execOnHost(host_id, command, undefined, 'exec_command');
 
       let output = '';
       if (result.stdout) output += result.stdout;

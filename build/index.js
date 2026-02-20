@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-const stdio_js_1 = require("@modelcontextprotocol/sdk/server/stdio.js");
-const connection_js_1 = require("./ssh/connection.js");
-const server_js_1 = require("./server.js");
-const http_js_1 = require("./http.js");
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { closeAllConnections } from './ssh/connection.js';
+import { createMcpServer } from './server.js';
+import { startHttpServer } from './http.js';
+import { initDatabase, closeDatabase } from './database.js';
+import { startAuditPurgeScheduler, stopAuditPurgeScheduler } from './audit.js';
 function parseArgs() {
     const args = process.argv.slice(2);
     let mode = 'stdio';
@@ -25,30 +25,39 @@ function parseArgs() {
 }
 const { mode, port } = parseArgs();
 if (mode === 'http') {
-    (0, http_js_1.startHttpServer)(port).catch((err) => {
+    startHttpServer(port).catch((err) => {
         console.error('Fatal error starting HTTP server:', err);
-        (0, connection_js_1.closeAllConnections)();
+        closeAllConnections();
+        closeDatabase();
         process.exit(1);
     });
 }
 else {
-    const server = (0, server_js_1.createMcpServer)();
+    const server = createMcpServer();
     async function main() {
-        const transport = new stdio_js_1.StdioServerTransport();
+        await initDatabase();
+        startAuditPurgeScheduler();
+        const transport = new StdioServerTransport();
         await server.connect(transport);
         console.error('mcp-devops server running on stdio');
     }
     function cleanup() {
         console.error('Shutting down mcp-devops...');
-        (0, connection_js_1.closeAllConnections)();
+        stopAuditPurgeScheduler();
+        closeAllConnections();
+        closeDatabase();
         process.exit(0);
     }
     process.on('SIGINT', cleanup);
     process.on('SIGTERM', cleanup);
-    process.on('exit', () => (0, connection_js_1.closeAllConnections)());
+    process.on('exit', () => {
+        closeAllConnections();
+        closeDatabase();
+    });
     main().catch((err) => {
         console.error('Fatal error:', err);
-        (0, connection_js_1.closeAllConnections)();
+        closeAllConnections();
+        closeDatabase();
         process.exit(1);
     });
 }

@@ -4,6 +4,8 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { closeAllConnections } from './ssh/connection.js';
 import { createMcpServer } from './server.js';
 import { startHttpServer } from './http.js';
+import { initDatabase, closeDatabase } from './database.js';
+import { startAuditPurgeScheduler, stopAuditPurgeScheduler } from './audit.js';
 
 function parseArgs(): { mode: 'stdio' | 'http'; port: number } {
   const args = process.argv.slice(2);
@@ -28,12 +30,15 @@ if (mode === 'http') {
   startHttpServer(port).catch((err) => {
     console.error('Fatal error starting HTTP server:', err);
     closeAllConnections();
+    closeDatabase();
     process.exit(1);
   });
 } else {
   const server = createMcpServer();
 
   async function main(): Promise<void> {
+    await initDatabase();
+    startAuditPurgeScheduler();
     const transport = new StdioServerTransport();
     await server.connect(transport);
     console.error('mcp-devops server running on stdio');
@@ -41,17 +46,23 @@ if (mode === 'http') {
 
   function cleanup(): void {
     console.error('Shutting down mcp-devops...');
+    stopAuditPurgeScheduler();
     closeAllConnections();
+    closeDatabase();
     process.exit(0);
   }
 
   process.on('SIGINT', cleanup);
   process.on('SIGTERM', cleanup);
-  process.on('exit', () => closeAllConnections());
+  process.on('exit', () => {
+    closeAllConnections();
+    closeDatabase();
+  });
 
   main().catch((err) => {
     console.error('Fatal error:', err);
     closeAllConnections();
+    closeDatabase();
     process.exit(1);
   });
 }

@@ -20,7 +20,7 @@ export function registerServiceTool(server: McpServer): void {
         `systemctl status ${safeName} --no-pager -l 2>&1 || true`,
       ].join(' && ');
 
-      const result = await execOnHost(host_id, cmd);
+      const result = await execOnHost(host_id, cmd, undefined, 'check_service');
 
       let output = `=== Service '${safeName}' on '${host_id}' ===\n`;
       output += result.stdout;

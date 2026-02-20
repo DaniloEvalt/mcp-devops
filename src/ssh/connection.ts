@@ -1,11 +1,8 @@
 import { Client } from 'ssh2';
-import { promises as fs } from 'fs';
-import path from 'path';
-import os from 'os';
 import type { HostConfig } from '../config.js';
 
 const CONNECTION_TIMEOUT = 30_000;
-const IDLE_TIMEOUT = 10 * 60_000; // 10 minutes
+const IDLE_TIMEOUT = 10 * 60_000;
 
 interface PoolEntry {
   client: Client;
@@ -15,11 +12,12 @@ interface PoolEntry {
 
 const pool = new Map<string, PoolEntry>();
 
-function expandTilde(p: string): string {
-  if (p.startsWith('~')) {
-    return path.join(os.homedir(), p.slice(1));
-  }
-  return p;
+function getGlobalSshUser(): string {
+  return process.env.SSH_USER || 'root';
+}
+
+function getGlobalSshKey(): string | undefined {
+  return process.env.SSH_PRIVATE_KEY;
 }
 
 function resetIdleTimer(hostId: string, entry: PoolEntry): void {
@@ -43,21 +41,20 @@ export async function getConnection(host: HostConfig): Promise<Client> {
 
   const client = new Client();
 
+  const privateKey = getGlobalSshKey();
+  if (!privateKey) {
+    throw new Error(
+      'SSH_PRIVATE_KEY environment variable is not set. Cannot connect to remote hosts.'
+    );
+  }
+
   const connectOptions: any = {
     host: host.host,
     port: host.port || 22,
-    username: host.username,
+    username: getGlobalSshUser(),
+    privateKey,
     readyTimeout: CONNECTION_TIMEOUT,
   };
-
-  if (host.password) {
-    connectOptions.password = host.password;
-  } else if (host.keyPath) {
-    const keyFile = expandTilde(host.keyPath);
-    connectOptions.privateKey = await fs.readFile(keyFile, 'utf-8');
-  } else if (process.env.SSH_AUTH_SOCK) {
-    connectOptions.agent = process.env.SSH_AUTH_SOCK;
-  }
 
   return new Promise<Client>((resolve, reject) => {
     const timeout = setTimeout(() => {

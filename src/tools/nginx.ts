@@ -10,7 +10,7 @@ export function registerNginxTool(server: McpServer): void {
       host_id: z.string().describe('Target host identifier'),
     },
     async ({ host_id }) => {
-      const result = await execOnHost(host_id, 'nginx -t 2>&1');
+      const result = await execOnHost(host_id, 'nginx -t 2>&1', undefined, 'test_nginx_config');
 
       const isValid = result.stdout.includes('syntax is ok') && result.stdout.includes('test is successful');
 

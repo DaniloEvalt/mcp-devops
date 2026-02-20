@@ -21,7 +21,7 @@ export function registerCpuTool(server: McpServer): void {
         'ps aux --sort=-%cpu | head -6',
       ].join(' && ');
 
-      const result = await execOnHost(host_id, cmd);
+      const result = await execOnHost(host_id, cmd, undefined, 'check_cpu');
 
       let output = `=== CPU Status on '${host_id}' ===\n`;
       if (result.code !== 0) {

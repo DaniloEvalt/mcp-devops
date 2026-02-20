@@ -1,11 +1,8 @@
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.registerCpuTool = registerCpuTool;
-const zod_1 = require("zod");
-const executor_js_1 = require("../ssh/executor.js");
-function registerCpuTool(server) {
+import { z } from 'zod';
+import { execOnHost } from '../ssh/executor.js';
+export function registerCpuTool(server) {
     server.tool('check_cpu', 'Check CPU usage and load average on a remote host. Returns processor count, load averages, and top CPU-consuming processes.', {
-        host_id: zod_1.z.string().describe('Target host identifier'),
+        host_id: z.string().describe('Target host identifier'),
     }, async ({ host_id }) => {
         const cmd = [
             'echo "=== CPU Info ==="',
@@ -17,7 +14,7 @@ function registerCpuTool(server) {
             'echo "=== Top 5 CPU Processes ==="',
             'ps aux --sort=-%cpu | head -6',
         ].join(' && ');
-        const result = await (0, executor_js_1.execOnHost)(host_id, cmd);
+        const result = await execOnHost(host_id, cmd, undefined, 'check_cpu');
         let output = `=== CPU Status on '${host_id}' ===\n`;
         if (result.code !== 0) {
             output += `Error: ${result.stderr || result.stdout}`;

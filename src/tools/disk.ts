@@ -11,7 +11,7 @@ export function registerDiskTool(server: McpServer): void {
       path: z.string().default('/').describe('Filesystem path to check (default: /)'),
     },
     async ({ host_id, path: fsPath }) => {
-      const result = await execOnHost(host_id, `df -h ${fsPath} && echo "---INODES---" && df -ih ${fsPath}`);
+      const result = await execOnHost(host_id, `df -h ${fsPath} && echo "---INODES---" && df -ih ${fsPath}`, undefined, 'check_disk');
 
       let output = `=== Disk Usage on '${host_id}' (${fsPath}) ===\n`;
       if (result.code !== 0) {

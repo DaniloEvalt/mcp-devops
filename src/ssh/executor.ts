@@ -1,7 +1,9 @@
 import type { Client, ClientChannel } from 'ssh2';
 import { getConnection } from './connection.js';
 import { getHost } from '../config.js';
-import type { HostConfig } from '../config.js';
+import { isCommandBlocked } from '../command-filter.js';
+import { logAudit } from '../audit.js';
+import { getUserContext } from './user-context.js';
 
 const DEFAULT_TIMEOUT = 60_000;
 
@@ -11,10 +13,63 @@ export interface ExecResult {
   code: number;
 }
 
-export async function execOnHost(hostId: string, command: string, timeoutMs: number = DEFAULT_TIMEOUT): Promise<ExecResult> {
+export async function execOnHost(
+  hostId: string,
+  command: string,
+  timeoutMs: number = DEFAULT_TIMEOUT,
+  toolName: string = 'exec_command',
+): Promise<ExecResult> {
+  const userCtx = getUserContext();
+
+  const filterResult = isCommandBlocked(command);
+  if (filterResult.blocked) {
+    logAudit({
+      userId: userCtx?.userId || 'unknown',
+      userName: userCtx?.userName || 'unknown',
+      toolName,
+      hostId,
+      command,
+      result: 'blocked',
+      blocked: true,
+    });
+
+    throw new Error(
+      `Command blocked by security policy: ${filterResult.rule}. ` +
+      `Pattern: "${filterResult.pattern}". Contact your administrator to modify this rule.`
+    );
+  }
+
   const host = await getHost(hostId);
   const client = await getConnection(host);
-  return execCommand(client, command, timeoutMs);
+
+  let execResult: ExecResult;
+  let resultStatus: 'success' | 'error' = 'success';
+
+  try {
+    execResult = await execCommand(client, command, timeoutMs);
+    if (execResult.code !== 0) resultStatus = 'error';
+  } catch (err) {
+    logAudit({
+      userId: userCtx?.userId || 'unknown',
+      userName: userCtx?.userName || 'unknown',
+      toolName,
+      hostId,
+      command,
+      result: 'error',
+    });
+    throw err;
+  }
+
+  logAudit({
+    userId: userCtx?.userId || 'unknown',
+    userName: userCtx?.userName || 'unknown',
+    toolName,
+    hostId,
+    command,
+    result: resultStatus,
+  });
+
+  return execResult;
 }
 
 export async function execCommand(client: Client, command: string, timeoutMs: number = DEFAULT_TIMEOUT): Promise<ExecResult> {

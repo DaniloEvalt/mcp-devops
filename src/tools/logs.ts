@@ -18,6 +18,8 @@ export function registerLogsTool(server: McpServer): void {
       const result = await execOnHost(
         host_id,
         `journalctl -u ${safeName} -n ${safeLines} --no-pager 2>&1`,
+        undefined,
+        'get_logs',
       );
 
       let output = `=== Last ${safeLines} log lines for '${safeName}' on '${host_id}' ===\n`;

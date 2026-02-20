@@ -4,6 +4,6 @@ export interface ExecResult {
     stderr: string;
     code: number;
 }
-export declare function execOnHost(hostId: string, command: string, timeoutMs?: number): Promise<ExecResult>;
+export declare function execOnHost(hostId: string, command: string, timeoutMs?: number, toolName?: string): Promise<ExecResult>;
 export declare function execCommand(client: Client, command: string, timeoutMs?: number): Promise<ExecResult>;
 //# sourceMappingURL=executor.d.ts.map

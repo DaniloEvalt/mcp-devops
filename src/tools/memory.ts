@@ -17,7 +17,7 @@ export function registerMemoryTool(server: McpServer): void {
         'ps aux --sort=-%mem | head -6',
       ].join(' && ');
 
-      const result = await execOnHost(host_id, cmd);
+      const result = await execOnHost(host_id, cmd, undefined, 'check_memory');
 
       let output = `=== Memory Status on '${host_id}' ===\n`;
       if (result.code !== 0) {

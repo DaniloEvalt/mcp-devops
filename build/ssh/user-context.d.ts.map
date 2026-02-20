@@ -1,0 +1,1 @@
+{"version":3,"file":"user-context.d.ts","sourceRoot":"","sources":["../../src/ssh/user-context.ts"],"names":[],"mappings":"AAEA,MAAM,WAAW,WAAW;IAC1B,MAAM,EAAE,MAAM,CAAC;IACf,QAAQ,EAAE,MAAM,CAAC;CAClB;AAID,wBAAgB,kBAAkB,CAAC,CAAC,EAAE,GAAG,EAAE,WAAW,EAAE,EAAE,EAAE,MAAM,CAAC,GAAG,CAAC,CAEtE;AAED,wBAAgB,cAAc,IAAI,WAAW,GAAG,SAAS,CAExD"}

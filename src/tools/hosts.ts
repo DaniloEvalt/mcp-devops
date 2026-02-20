@@ -15,10 +15,7 @@ export function registerHostTools(server: McpServer): void {
         };
       }
 
-      const lines = hosts.map(h => {
-        const auth = h.password ? 'password' : h.keyPath ? 'key' : 'agent';
-        return `id=${h.id}  host=${h.host}:${h.port}  user=${h.username}  auth=${auth}`;
-      });
+      const lines = hosts.map(h => `id=${h.id}  host=${h.host}:${h.port}`);
 
       return {
         content: [{ type: 'text', text: lines.join('\n') }],
@@ -28,19 +25,16 @@ export function registerHostTools(server: McpServer): void {
 
   server.tool(
     'add_host',
-    'Register a new SSH host in the inventory for remote command execution.',
+    'Register a new SSH host in the inventory for remote command execution. Authentication uses the global SSH key configured on the server.',
     {
       host_id: z.string().describe('Unique identifier for this host (e.g. "web-prod", "db-staging")'),
       host: z.string().describe('Hostname or IP address'),
       port: z.number().default(22).describe('SSH port (default: 22)'),
-      username: z.string().describe('SSH username'),
-      password: z.string().optional().describe('SSH password (prefer keyPath for security)'),
-      keyPath: z.string().optional().describe('Path to private SSH key (supports ~ expansion)'),
     },
-    async ({ host_id, host, port, username, password, keyPath }) => {
-      await addHost({ id: host_id, host, port, username, password, keyPath });
+    async ({ host_id, host, port }) => {
+      await addHost({ id: host_id, host, port });
       return {
-        content: [{ type: 'text', text: `Host '${host_id}' added successfully (${username}@${host}:${port}).` }],
+        content: [{ type: 'text', text: `Host '${host_id}' added successfully (${host}:${port}).` }],
       };
     },
   );

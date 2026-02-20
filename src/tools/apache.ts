@@ -10,7 +10,7 @@ export function registerApacheTool(server: McpServer): void {
       host_id: z.string().describe('Target host identifier'),
     },
     async ({ host_id }) => {
-      const result = await execOnHost(host_id, 'apachectl configtest 2>&1 || httpd -t 2>&1');
+      const result = await execOnHost(host_id, 'apachectl configtest 2>&1 || httpd -t 2>&1', undefined, 'test_apache_config');
 
       const isValid = result.stdout.includes('Syntax OK');
 
