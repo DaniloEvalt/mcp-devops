@@ -12,18 +12,18 @@ import { initDatabase, closeDatabase } from './database.js';
 import { mcpAuthMiddleware, type AuthenticatedRequest } from './auth.js';
 import { createAdminRouter } from './admin-api.js';
 import { startAuditPurgeScheduler, stopAuditPurgeScheduler } from './audit.js';
-import { runWithUserContext } from './ssh/user-context.js';
+import { setGlobalUserContext } from './ssh/user-context.js';
 
 export async function startHttpServer(port: number): Promise<void> {
   await initDatabase();
   startAuditPurgeScheduler();
 
-  const server = createMcpServer();
   const app = express();
   app.use(cors());
   app.use(express.json());
 
   const transports: Record<string, StreamableHTTPServerTransport> = {};
+  const mcpServers: Record<string, ReturnType<typeof createMcpServer>> = {};
   const sessionUserMap = new Map<string, { userId: string; userName: string }>();
 
   const __filename = fileURLToPath(import.meta.url);
@@ -35,10 +35,8 @@ export async function startHttpServer(port: number): Promise<void> {
     res.json({ status: 'ok', name: 'mcp-devops', mode: 'http', sessions: Object.keys(transports).length });
   });
 
-  // Admin API
   app.use('/api/admin', createAdminRouter());
 
-  // MCP endpoints with auth
   app.post('/mcp', mcpAuthMiddleware, async (req: AuthenticatedRequest, res) => {
     try {
       const sessionId = req.headers['mcp-session-id'] as string | undefined;
@@ -46,14 +44,22 @@ export async function startHttpServer(port: number): Promise<void> {
 
       if (sessionId && transports[sessionId]) {
         transport = transports[sessionId];
-      } else if (!sessionId && isInitializeRequest(req.body)) {
+        const userCtx = sessionUserMap.get(sessionId);
+        if (userCtx) setGlobalUserContext(userCtx);
+        await transport.handleRequest(req, res, req.body);
+        return;
+      }
+
+      if (!sessionId && isInitializeRequest(req.body)) {
         const eventStore = new InMemoryEventStore();
+        const mcpServer = createMcpServer();
         transport = new StreamableHTTPServerTransport({
           sessionIdGenerator: () => randomUUID(),
           enableJsonResponse: true,
           eventStore,
           onsessioninitialized: (sid) => {
             transports[sid] = transport;
+            mcpServers[sid] = mcpServer;
             if (req.user) {
               sessionUserMap.set(sid, { userId: req.user.id, userName: req.user.name });
             }
@@ -64,30 +70,25 @@ export async function startHttpServer(port: number): Promise<void> {
           const sid = transport.sessionId;
           if (sid) {
             delete transports[sid];
+            delete mcpServers[sid];
             sessionUserMap.delete(sid);
           }
         };
 
-        const userCtx = req.user
-          ? { userId: req.user.id, userName: req.user.name }
-          : { userId: 'unknown', userName: 'unknown' };
+        if (req.user) {
+          setGlobalUserContext({ userId: req.user.id, userName: req.user.name });
+        }
 
-        await server.connect(transport);
-        await runWithUserContext(userCtx, () => transport.handleRequest(req, res, req.body));
-        return;
-      } else {
-        res.status(400).json({
-          jsonrpc: '2.0',
-          error: { code: -32000, message: 'Bad Request: No valid session ID provided' },
-          id: null,
-        });
+        await mcpServer.connect(transport);
+        await transport.handleRequest(req, res, req.body);
         return;
       }
 
-      const sid = req.headers['mcp-session-id'] as string;
-      const userCtx = sessionUserMap.get(sid) || { userId: 'unknown', userName: 'unknown' };
-
-      await runWithUserContext(userCtx, () => transport.handleRequest(req, res, req.body));
+      res.status(400).json({
+        jsonrpc: '2.0',
+        error: { code: -32000, message: 'Bad Request: No valid session ID provided' },
+        id: null,
+      });
     } catch (error) {
       console.error('Error handling POST /mcp:', error);
       if (!res.headersSent) {
@@ -107,9 +108,9 @@ export async function startHttpServer(port: number): Promise<void> {
         res.status(400).send('Invalid or missing session ID');
         return;
       }
-
-      const userCtx = sessionUserMap.get(sessionId) || { userId: 'unknown', userName: 'unknown' };
-      await runWithUserContext(userCtx, () => transports[sessionId].handleRequest(req, res));
+      const userCtx = sessionUserMap.get(sessionId);
+      if (userCtx) setGlobalUserContext(userCtx);
+      await transports[sessionId].handleRequest(req, res);
     } catch (error) {
       console.error('Error handling GET /mcp:', error);
       if (!res.headersSent) {
@@ -146,7 +147,6 @@ export async function startHttpServer(port: number): Promise<void> {
     console.log(`mcp-devops HTTP server listening on http://0.0.0.0:${port}`);
     console.log(`MCP endpoint: http://0.0.0.0:${port}/mcp`);
     console.log(`Admin panel: http://0.0.0.0:${port}/`);
-    console.log(`Admin API: http://0.0.0.0:${port}/api/admin/*`);
     console.log(`Health check: http://0.0.0.0:${port}/health`);
   });
 
@@ -157,13 +157,16 @@ export async function startHttpServer(port: number): Promise<void> {
       try {
         await transports[sid].close();
         delete transports[sid];
+        if (mcpServers[sid]) {
+          await mcpServers[sid].close();
+          delete mcpServers[sid];
+        }
         sessionUserMap.delete(sid);
       } catch { /* ignore */ }
     }
     closeAllConnections();
     closeDatabase();
     httpServer.close();
-    await server.close();
     process.exit(0);
   };
 
