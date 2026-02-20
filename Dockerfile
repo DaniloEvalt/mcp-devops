@@ -4,22 +4,22 @@ RUN apk add --no-cache python3 make g++
 
 WORKDIR /usr/src/app
 
-COPY package*.json ./
-RUN npm ci
+COPY package.json ./
+RUN npm install
 
 COPY tsconfig.json ./
 COPY src/ ./src/
 
 RUN npm run build
 
-RUN rm -rf node_modules && npm ci --omit=dev
+RUN rm -rf node_modules && npm install --omit=dev
 
 FROM node:22-alpine AS frontend-builder
 
 WORKDIR /usr/src/app/web
 
-COPY web/package*.json ./
-RUN npm ci
+COPY web/package.json ./
+RUN npm install
 
 COPY web/ ./
 
