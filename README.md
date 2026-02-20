@@ -92,7 +92,7 @@ Endpoints disponíveis:
 No chat do Cursor (ou qualquer IDE MCP), use linguagem natural:
 
 - "Liste os hosts registrados"
-- "Adicione o host web-prod com IP 10.0.0.1, usuário admin e chave ~/.ssh/id_rsa"
+- "Adicione o host web-prod com IP 10.0.0.1 e usuário admin"
 - "Verifique o espaço em disco do servidor web-prod"
 - "Verifique se o serviço nginx está rodando no web-prod"
 - "Teste a configuração do NGINX no web-prod"
@@ -135,7 +135,7 @@ Os hosts são armazenados em `~/.mcp-devops/hosts.json` com permissões restrita
 
 ## Segurança
 
-- Prefira autenticação por chave SSH ao invés de senha
+- Prefira utilizar senhas fortes que serão passadas via variável de ambiente `SSH_PASSWORD`
 - O arquivo de hosts tem permissões restritas (chmod 600)
 - As tools de alto nível limitam os comandos executáveis
 - Inputs são sanitizados para prevenir injeção de comandos
