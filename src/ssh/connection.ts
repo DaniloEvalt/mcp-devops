@@ -17,7 +17,9 @@ function getGlobalSshUser(): string {
 }
 
 function getGlobalSshKey(): string | undefined {
-  return process.env.SSH_PRIVATE_KEY;
+  const raw = process.env.SSH_PRIVATE_KEY;
+  if (!raw) return undefined;
+  return raw.replace(/\\n/g, '\n').trim();
 }
 
 function resetIdleTimer(hostId: string, entry: PoolEntry): void {
