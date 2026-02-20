@@ -1,0 +1,31 @@
+{
+  "name": "mcp-devops",
+  "version": "1.0.0",
+  "description": "MCP Server for DevOps validations on remote Linux servers via SSH",
+  "main": "build/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node build/index.js",
+    "start:http": "node build/index.js --http",
+    "dev": "tsc --watch"
+  },
+  "keywords": [
+    "mcp",
+    "ssh",
+    "devops",
+    "monitoring"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "express": "^5.2.1",
+    "ssh2": "^1.16.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.13.4",
+    "@types/ssh2": "^1.15.4",
+    "typescript": "^5.7.3"
+  }
+}
