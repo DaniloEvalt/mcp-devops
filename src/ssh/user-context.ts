@@ -1,16 +1,14 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
-
 export interface UserContext {
   userId: string;
   userName: string;
 }
 
-const asyncLocalStorage = new AsyncLocalStorage<UserContext>();
+let currentContext: UserContext | undefined;
 
-export function runWithUserContext<T>(ctx: UserContext, fn: () => T): T {
-  return asyncLocalStorage.run(ctx, fn);
+export function setGlobalUserContext(ctx: UserContext): void {
+  currentContext = ctx;
 }
 
 export function getUserContext(): UserContext | undefined {
-  return asyncLocalStorage.getStore();
+  return currentContext;
 }
